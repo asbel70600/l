@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SimulationType {
+  SAVE
+  LEGACY
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum Frequency {
+  ONE_TIME
+  MONTHLY
+  ANNUAL
+}
+
+enum InsuranceType {
+  LIFE
+  DISABILITY
+}
+
+// ---------- MODELS ----------
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  birth_date DateTime
+
+  // reloations
+  simulations Simulation[]
+}
+
+model Simulation {
+  id         Int            @id @default(autoincrement())
+  name       String
+  start_date DateTime       @default(now())
+  type       SimulationType
+
+  parentId Int?
+  userId   Int
+
+  // Relations
+  parent                         Simulation?                      @relation("SimulationVersions", fields: [parentId], references: [id])
+  children                       Simulation[]                     @relation("SimulationVersions")
+  user                           User                             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  liquidAssets                   LiquidAsset_Simulation[]
+  properties                     Property_Simulation[]
+  transactions                   Transaction_Simulation[]
+  insurances                     Insurance_Simulation[]
+  PeriodicTransaction_Simulation PeriodicTransaction_Simulation[]
+}
+
+// --------------------------------------------------------------
+// --------------------------------------------------------------
+// -------------Investments--------------------------------------
+// --------------------------------------------------------------
+// --------------------------------------------------------------
+
+model LiquidAsset {
+  id    Int      @id @default(autoincrement())
+  name  String
+  value Decimal  @db.Decimal(15, 2)
+  date  DateTime @default(now())
+
+  simulations LiquidAsset_Simulation[]
+}
+
+model Property {
+  id          Int      @id @default(autoincrement())
+  name        String
+  value       Decimal  @db.Decimal(15, 2)
+  date        DateTime @default(now())
+  financingId Int?     @unique
+
+  financing   PropertyFinancing?    @relation(fields: [financingId], references: [id], onDelete: Cascade)
+  simulations Property_Simulation[]
+}
+
+model PropertyFinancing {
+  id           Int     @id @default(autoincrement())
+  totalValue   Decimal @db.Decimal(15, 2)
+  installments Int
+  interest     Decimal @db.Decimal(15, 2)
+  downPayment  Decimal @db.Decimal(15, 2)
+
+  property Property?
+}
+
+// --------------------------------------------------------------
+// --------------------------------------------------------------
+// ------------------Transactions--------------------------------
+// --------------------------------------------------------------
+// --------------------------------------------------------------
+
+model Transaction {
+  id    Int             @id @default(autoincrement())
+  type  TransactionType
+  value Decimal         @db.Decimal(15, 2)
+  date  DateTime        @default(now())
+
+  period_data PeriodicTransaction?
+  simulations Transaction_Simulation[]
+}
+
+model PeriodicTransaction {
+  id            Int       @id @default(autoincrement())
+  frequency     Frequency
+  start_date    DateTime
+  end_date      DateTime? // Made optional since end_date might not always be set
+  transactionId Int       @unique // Added @unique for one-to-one relationship
+
+  transaction                    Transaction                      @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  PeriodicTransaction_Simulation PeriodicTransaction_Simulation[]
+}
+
+// --------------------------------------------------------------
+// ------------------Insurances----------------------------------
+// --------------------------------------------------------------
+model Insurance {
+  id            Int           @id @default(autoincrement())
+  name          String
+  type          InsuranceType
+  premium       Decimal       @db.Decimal(15, 2)
+  insured_value Decimal       @db.Decimal(15, 2)
+
+  start_date DateTime
+
+  end_date DateTime?
+
+  simulations Insurance_Simulation[]
+}
+
+// --------------------------------------------------------------
+// ---------- MANY-TO-MANY JOIN TABLES --------------------------
+// --------------------------------------------------------------
+model Insurance_Simulation {
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  simulationId Int
+  insurance    Insurance  @relation(fields: [insuranceId], references: [id], onDelete: Cascade)
+  insuranceId  Int
+
+  @@id([simulationId, insuranceId])
+}
+
+model Transaction_Simulation {
+  simulation    Simulation  @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  simulationId  Int
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transactionId Int
+
+  @@id([simulationId, transactionId])
+}
+
+model LiquidAsset_Simulation {
+  simulationId  Int
+  liquidAssetId Int
+  simulation    Simulation  @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  asset         LiquidAsset @relation(fields: [liquidAssetId], references: [id], onDelete: Cascade)
+
+  @@id([simulationId, liquidAssetId])
+}
+
+model Property_Simulation {
+  simulationId Int
+  propertyId   Int
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  property     Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([simulationId, propertyId])
+}
+
+model PeriodicTransaction_Simulation {
+  simulation            Simulation          @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  simulationId          Int
+  periodicTransaction   PeriodicTransaction @relation(fields: [periodicTransactionId], references: [id], onDelete: Cascade)
+  periodicTransactionId Int
+
+  @@id([simulationId, periodicTransactionId])
+}

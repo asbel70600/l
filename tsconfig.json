@@ -1,0 +1,55 @@
+{
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "baseUrl": "./src",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "paths": {
+        "@/config/*": ["config/*"],
+        "@/prisma/generated": ["generated/client"],
+        "@/routes/*":["routes/*"],
+        "@/schemas/*": ["schemas/*"],
+        "@/services/*": ["services/*"],
+        "@/docs/*": ["docs/*"]
+    },
+    "target": "esnext",
+    "lib": ["esnext"],
+    "types": ["node"],
+    // For nodejs:
+    "lib": ["esnext"],
+    "types": ["node"],
+    // and npm install -D @types/node
+
+    // Other Outputs
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Stricter Typechecking Options
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+
+    // Style Options
+    // "noImplicitReturns": true,
+    // "noImplicitOverride": true,
+    // "noUnusedLocals": true,
+    // "noUnusedParameters": true,
+    // "noFallthroughCasesInSwitch": true,
+    // "noPropertyAccessFromIndexSignature": true,
+
+    // Recommended Options
+
+    // "allowImportingTsExtensions": true,
+    "noEmit": false,
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true
+  },
+  "tsc-alias": {
+    "resolveFullPaths": true
+  }
+}

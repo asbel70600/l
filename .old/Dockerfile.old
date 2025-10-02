@@ -1,0 +1,23 @@
+FROM fastify_dev:latest
+
+WORKDIR /app
+
+RUN npm install fastify
+RUN npm install -D typescript @types/node
+RUN npx tsc --init
+
+RUN npm install prisma --save-dev
+RUN npm install @prisma/client
+
+RUN npx prisma init
+RUN npx prisma migrate dev --name test
+RUN npx prisma generate
+
+EXPOSE 8080
+
+COPY . .
+
+
+RUN npm run build
+
+CMD ["npm", "run", "start"]
